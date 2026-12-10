@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14261c">
+<meta name="description" content="해브잇: 집에 있는 물건의 소비기한을 알려주고, 있는 걸 또 사지 않게 도와줘요.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="해브잇">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>해브잇</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;800&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a calm household helper used one-handed at the fridge or bathroom shelf
+   IDEA a fridge door: colour-coded date labels stacked by urgency, one door per space and shelf
+   PICTURE the home list itself: urgency groups as cards, each item with a category badge and a big remaining-time figure
+   COLOUR enamel white ground, deep fridge green ink and band, tomato red urgent, butter yellow soon
+   TYPE Gothic A1 800 titles and figures + Noto Sans KR text
+   LAYOUT one phone-width column centred on a green field; header controls, groups, floating tab bar with scan in the middle */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf7,#0f1713);--field:light-dark(#dfeadf,#09100c);--card:light-dark(#ffffff,#17221c);--ink:light-dark(#14261c,#e9f1ea);--mut:light-dark(#5b6b61,#9db0a3);--line:light-dark(#e3e8e0,#2a3a30);--soft:light-dark(#f1f5ef,#1d2a22);--red:light-dark(#d8381f,#ff6a4d);--yel:light-dark(#9a6b00,#f3c23c);--yelBg:light-dark(#fff3cc,#3a3114);--grn:light-dark(#1f7a45,#4cc07a);--band:#14261c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Gothic A1","Noto Sans KR",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,8vw,36px)}h2{font-size:19px}h3{font-size:16px}
+button{font-family:inherit;color:inherit}
+.app{max-width:520px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:110px;box-shadow:0 0 0 1px var(--line)}
+.view{padding:16px}
+.view[hidden]{display:none}
+.bar1{display:flex;gap:8px;align-items:center}
+.bar1 .sp{flex:1}
+.pillbtn{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font:600 15px "Noto Sans KR",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.pillbtn.dark,.pillbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pillbtn svg{width:18px;height:18px;flex:none}
+.icon{width:44px;padding:0;justify-content:center}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 14px}
+.hrow h1 b{color:var(--red)}
+.seg{display:inline-flex;gap:2px;background:var(--soft);padding:4px;border-radius:99px}
+.seg button{min-height:38px;border:0;border-radius:99px;background:transparent;cursor:pointer;font-weight:600;font-size:14px;padding:0 14px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chiprow{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chiprow .pillbtn{flex:none}
+.chiprow small{opacity:.7;font-weight:400}
+#q{margin-top:12px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:20px;margin-top:14px;overflow:hidden}
+.grp>h3{display:flex;align-items:center;gap:8px;padding:14px 16px 4px;font-size:15px}
+.grp>h3 i{width:10px;height:10px;border-radius:50%;background:var(--grn)}
+.grp>h3 span{color:var(--mut);font-weight:500}
+.list{list-style:none;margin:0;padding:0}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border:0;border-top:1px solid var(--line);cursor:pointer;background:none;width:100%;text-align:left}
+.grp li:first-child .it{border-top:0}
+.it.sel{grid-template-columns:24px 44px minmax(0,1fr) auto}
+.it .ck{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center}
+.it[aria-pressed=true] .ck{background:var(--grn);border-color:var(--grn)}
+.it[aria-pressed=true] .ck::after{content:"";width:10px;height:6px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.badge{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 15px "Gothic A1",sans-serif}
+.nm{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:13px;color:var(--mut)}
+.rem{text-align:right;white-space:nowrap;color:var(--grn)}
+.rem b{font:800 28px/1 "Gothic A1",sans-serif}
+.rem small{font-size:13px;margin-left:2px}
+.rem.y{color:var(--yel)}.rem.r,.rem.x{color:var(--red)}.rem.n{color:var(--mut)}
+.rem.n b{font-size:15px}
+.empty{color:var(--mut);text-align:center;padding:28px 8px}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.sec{margin-top:16px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+input,select,textarea{width:100%;min-height:44px;font:16px "Noto Sans KR",sans-serif;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:600 15px "Noto Sans KR",sans-serif;cursor:pointer}
+.btn.pri{background:var(--grn);border-color:var(--grn);color:#fff}
+.btn.red{color:var(--red)}
+.btn.wide{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns .btn{flex:1}
+:focus-visible{outline:3px solid #f3c23c;outline-offset:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:496px;background:var(--card);border:1px solid var(--line);border-radius:28px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px;z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.12);margin-bottom:env(safe-area-inset-bottom,0px)}
+.tabbar[hidden]{display:none}
+.tabbar a,.tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;font-size:12px;color:var(--mut);text-decoration:none;border:0;background:none;cursor:pointer}
+.tabbar a[aria-current=page]{color:var(--ink);font-weight:700}
+.tabbar svg{width:24px;height:24px}
+.tabbar .scan{color:var(--ink);font-weight:700}.tabbar .scan span{margin-top:-20px;width:54px;height:54px;border-radius:50%;background:var(--band);color:#8fe0ad;display:grid;place-items:center}
+.tabbar .scan svg{width:30px;height:30px}
+.selbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:496px;background:var(--band);color:#fff;border-radius:24px;display:flex;gap:6px;align-items:center;padding:8px;z-index:7;flex-wrap:wrap}
+.selbar[hidden]{display:none}
+.selbar span{flex:1 1 100%;text-align:center;font-size:14px;padding-top:2px}
+.selbar button{flex:1;min-height:44px;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+.selbar button.g{background:#2f9a5a}.selbar button.r{background:#c8432c}
+.scrim{position:fixed;inset:0;background:rgba(5,12,8,.5);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.scrim[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:520px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.sheet label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:88px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;font-size:14px;font-weight:600;text-align:center;padding:6px;margin:0!important;background:var(--card)}
+.sheet label.cap{display:flex;margin:0}
+.cap:hover{border-color:var(--grn)}
+.cap svg{width:30px;height:30px}
+.cap input{position:absolute;opacity:0;width:1px;height:1px}
+.status{font-size:14px;margin-top:10px;min-height:20px;color:var(--mut)}
+.status.ok{color:var(--grn)}.status.err{color:var(--red)}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:14px 0}
+.dl dt{color:var(--mut);font-size:14px}.dl dd{margin:0;text-align:right}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;font-size:16px;text-decoration:none;color:var(--ink)}
+.opt .grow{flex:1}
+.opt.on{font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .dw{font-size:13px;color:var(--mut);padding:4px 0}
+.cal button{aspect-ratio:1/1.1;border:0;border-radius:12px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px;font-size:15px;gap:3px}
+.cal button.out{visibility:hidden}
+.cal button.today{box-shadow:inset 0 0 0 2px var(--grn)}
+.cal button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cal .dots{display:flex;gap:2px}.cal .dots i{width:6px;height:6px;border-radius:50%;background:var(--grn)}
+.cal .dots i.y{background:#e9a800}.cal .dots i.r,.cal .dots i.x{background:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.kpi b{display:block;font:800 clamp(24px,7vw,32px)/1.1 "Gothic A1",sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.hb{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hb .t{height:14px;border-radius:4px;background:var(--soft);overflow:hidden}.hb .t i{display:block;height:100%;background:var(--red)}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums}
+.ratio{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:12px 0 6px;background:var(--soft)}
+.shop{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;border-bottom:1px solid var(--line);min-height:52px}
+.shop input[type=checkbox]{width:22px;height:22px;min-height:0;margin:auto;accent-color:var(--grn)}
+.shop.done .nm{text-decoration:line-through;color:var(--mut)}
+.rmx{width:44px;height:44px;border:0;background:none;cursor:pointer;color:var(--mut);font-size:20px}
+.rc{margin-top:12px}.rc ol{padding-left:20px;margin:8px 0 0}.rc .meta b{color:var(--grn)}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.set select,.set input{width:auto}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--mut);text-decoration:none;font-size:15px;min-height:44px}
+.toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:20;width:max-content;max-width:calc(100% - 32px);font-size:14px}
+.toast[hidden]{display:none}
+.toast span{flex:1}.toast button{white-space:nowrap;border:0;background:none;color:#8fe0ad;font-weight:700;min-height:36px;cursor:pointer}
+.rv{display:grid;grid-template-columns:28px minmax(0,1fr) 9.5em;gap:8px;align-items:center;margin-top:8px}
+.rv input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--grn)}
+.cap.big{grid-column:1/-1;flex-direction:row;justify-content:flex-start;text-align:left;padding:12px 16px;gap:14px;min-height:76px;border:0;background:var(--band);color:#eef5ef;font-size:16px}
+.cap.big small{display:block;font-weight:400;font-size:13px;color:#b9cfbf}
+.cap.big svg{width:36px;height:36px;color:#8fe0ad}
+.status.warn,.meta.warn{color:var(--yel)}
+.shop.sh{grid-template-columns:44px minmax(0,1fr) auto 44px}
+.sm{min-height:36px;padding:0 10px;font-size:13px;border-radius:10px}
+.rvm{grid-column:2/-1;margin-top:-4px}
+.saveline{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:-6px 0 14px}
+.saveline b{color:var(--grn);font-weight:700}
+.more{margin-top:14px;border-top:1px solid var(--line)}
+.more summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--mut);list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"＋";margin-left:auto;font-size:18px}
+.more[open] summary::after{content:"－"}
+.tip{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.code{font:800 34px/1.2 "Gothic A1",sans-serif;letter-spacing:.12em;text-align:center;background:var(--soft);border-radius:14px;padding:14px 8px;margin:12px 0}
+.steps{padding-left:22px;line-height:1.9}
+.scanner{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column}
+.scanner[hidden]{display:none}
+.scanner video{flex:1;width:100%;min-height:0;object-fit:cover}
+.scanner .frame{position:absolute;left:50%;top:40%;width:min(78vw,340px);height:150px;transform:translate(-50%,-50%);border:3px solid #8fe0ad;border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none}
+.scanner .sbar{background:var(--band);color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+.scanner .sbar p{margin:0;text-align:center}
+.scanner .sbar .btns button{background:rgba(255,255,255,.12);color:#fff;border:0}
+.spc .places{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.spc .places span{background:var(--soft);border-radius:99px;padding:6px 12px;font-size:14px}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.6}}}
+@media(max-width:380px){.rv{grid-template-columns:28px minmax(0,1fr)}.rv input[type=date]{grid-column:2}.hrow .seg{width:100%}.hrow .seg button{flex:1}}
+</style>
+</head>
+<body>
+<div class="app">
+
+ <section class="view" id="v-home">
+  <div class="bar1">
+   <button class="pillbtn" id="spaceBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span id="spaceName">우리집</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+   <span class="sp"></span>
+   <button class="pillbtn icon" id="searchBtn" aria-label="검색" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+   <button class="pillbtn" id="tidyBtn" aria-pressed="false">선택</button>
+  </div>
+  <input id="q" type="search" placeholder="물건 이름으로 찾기" aria-label="검색" hidden>
+  <div class="hrow">
+   <h1 id="due">빨리 써야 할 것 0개</h1>
+   <div class="seg" id="sortSeg" role="group" aria-label="정렬"><button data-s="exp" aria-pressed="true">날짜순</button><button data-s="place" aria-pressed="false">장소별</button></div>
+  </div>
+  <p class="saveline" id="saveLine"></p>
+  <div class="chiprow" id="grpChips"></div>
+  <p class="note" id="demoNote" hidden>예시 화면이에요. 물건을 추가하면 사라져요.</p>
+  <div id="groups"></div>
+ </section>
+
+ <section class="view" id="v-calendar" hidden>
+  <div class="hd"><button class="pillbtn icon" id="calPrev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button><h1 id="calTitle" style="font-size:26px"></h1><button class="pillbtn icon" id="calNext" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  <p class="note" id="calSum" style="text-align:center"></p>
+  <div class="cal sec" id="cal"></div>
+  <div class="grp" id="calDay"></div>
+ </section>
+
+ <section class="view" id="v-spaces" hidden>
+  <a class="back" href="#more">‹ 더보기</a><div class="hd"><h1>보관 장소</h1><button class="pillbtn dark" id="addSpace">+ 장소 추가</button></div>
+  <p class="note">집, 회사처럼 장소를 나누고, 장소마다 냉장실이나 욕실 같은 보관 위치를 정할 수 있어요.</p>
+  <div id="spaceList"></div>
+  <a class="card sec opt" href="#family" style="border:1px solid var(--line);padding:16px"><span class="grow"><b>가족과 함께 쓰기</b><br><span class="meta">초대 코드를 보내면 같은 목록을 함께 봐요</span></span><span class="meta">›</span></a>
+ </section>
+
+ <section class="view" id="v-more" hidden>
+  <h1>더보기</h1>
+  <div class="card sec" style="padding:4px 16px">
+   <a class="opt" href="#report"><span class="grow">아낀 돈 보기</span><span class="meta" id="myRep"></span></a>
+   <a class="opt" href="#recipes"><span class="grow">남은 재료로 요리하기</span><span class="meta">›</span></a>
+   <a class="opt" href="#family"><span class="grow">가족과 함께 쓰기</span><span class="meta" id="myFam"></span></a>
+   <a class="opt" href="#spaces"><span class="grow">보관 장소 관리</span><span class="meta" id="mySp"></span></a>
+   <button class="opt" id="installBtn" style="border:0"><span class="grow">홈 화면에 앱 추가하기</span><span class="meta">›</span></button>
+  </div>
+  <div class="card sec"><h3>알림</h3>
+   <div class="set"><label for="sLead">며칠 전부터 알려드릴까요?</label><select id="sLead"><option value="1">1일 전</option><option value="2">2일 전</option><option value="3">3일 전</option><option value="5">5일 전</option><option value="7">7일 전</option></select></div>
+   <div class="set"><label for="sTime">알림 받을 시간</label><input id="sTime" type="time"></div>
+   <div class="set" style="border:0"><label for="sExpired">날짜 지난 것도 알려주기</label><input id="sExpired" type="checkbox" style="width:22px;height:22px;min-height:0;accent-color:var(--grn)"></div>
+   <p class="note">지금은 앱을 열면 홈 맨 위에 보여드려요. 휴대폰 알림은 곧 이 시간에 보내드릴게요.</p>
+  </div>
+  <div class="card sec"><h3>바코드</h3>
+   <div class="set" style="border:0"><span>저장된 바코드 <b id="sCat">0</b>개</span><button class="btn" id="clrCat">모두 지우기</button></div>
+  </div>
+  <div class="card sec"><h3>내 기록</h3><div class="btns" style="margin-top:10px"><button class="btn" id="copy">기록 복사하기</button><button class="btn red" id="wipe">기록 모두 지우기</button></div><div class="status" id="myStatus" role="status"></div></div>
+ </section>
+
+ <section class="view" id="v-report" hidden>
+  <a class="back" href="#more">‹ 더보기</a><h1>아낀 돈</h1>
+  <div class="seg sec" id="perSeg" role="group" aria-label="기간"><button data-p="month" aria-pressed="true">이번 달</button><button data-p="all" aria-pressed="false">전체</button></div>
+  <div class="card sec" id="repMain"></div>
+  <div class="card sec"><h3>많이 버린 것</h3><div id="repCat"></div></div>
+  <div class="grp"><h3>지난 기록</h3><ul class="list" id="repLog"></ul></div>
+ </section>
+
+ <section class="view" id="v-shop" hidden>
+  <h1>장보기</h1>
+  <p class="note">살 것을 적으면 집에 이미 있는지 바로 알려드려요.</p>
+  <form id="shopForm" class="bar1 sec"><input id="shopIn" placeholder="살 것을 적어주세요 (예: 우유)" aria-label="살 것"><button class="btn pri" style="flex:none">넣기</button></form>
+  <div class="status" id="haveRes" role="status"></div>
+  <div class="card sec"><div class="hd"><h3>살 것</h3><span class="meta" id="shopCount"></span></div><ul class="list" id="shopList"></ul>
+  <button class="btn wide pri" id="toFridge" style="margin-top:14px" hidden>산 것 집에 넣기</button>
+  <p class="note">샀으면 체크하세요. "산 것 집에 넣기"를 누르면 홈에 추가돼요.</p></div>
+  <div class="sec" id="again"></div>
+ </section>
+
+ <section class="view" id="v-recipes" hidden>
+  <a class="back" href="#more">‹ 더보기</a><h1>남은 재료로 요리하기</h1>
+  <div class="card sec"><p class="note" style="margin:0">날짜가 얼마 안 남은 재료로 만들 수 있는 요리를 알려드려요. 쓸 재료를 눌러 골라주세요.</p>
+   <div class="chips" id="rcPick"></div>
+   <div class="two" style="margin-top:12px"><select id="rcServ" aria-label="인분"><option value="1">1인분</option><option value="2" selected>2인분</option><option value="4">4인분</option></select><select id="rcTime" aria-label="조리 시간"><option value="15">15분 이내</option><option value="30" selected>30분 이내</option><option value="60">1시간 이내</option></select></div>
+   <button class="btn pri wide" id="rcGo" style="margin-top:12px">요리 추천받기</button>
+   <div class="status" id="rcStatus" role="status"></div>
+  </div>
+  <div id="rcOut"></div>
+ </section>
+
+ <section class="view" id="v-family" hidden>
+  <a class="back" href="#more">‹ 더보기</a><h1>가족과 함께 쓰기</h1>
+  <div id="famBox"></div>
+ </section>
+
+ <nav class="tabbar" id="tabbar" aria-label="메뉴">
+  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
+  <a href="#shop" data-v="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2 11h11l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>장보기</a>
+  <button class="scan" id="addBtn" aria-label="물건 추가"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg></span>추가</button>
+  <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>달력</a>
+  <a href="#more" data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>더보기</a>
+ </nav>
+ <div class="selbar" id="selbar" hidden><span id="selN">0개 선택</span><button class="g" data-bulk="ate">다 썼어요</button><button class="r" data-bulk="waste">버렸어요</button><button data-bulk="del">삭제</button><button data-bulk="done">닫기</button></div>
+</div>
+
+<div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="scanner" id="scanner" hidden><video id="scanVid" playsinline muted></video><div class="frame"></div>
+ <div class="sbar"><p id="scanMsg" role="status">바코드를 네모 안에 맞춰주세요</p><div class="btns"><button class="btn" id="scanPhoto">사진으로 찍기</button><button class="btn" id="scanType">번호 적기</button><button class="btn" id="scanClose">닫기</button></div></div></div>
+<div class="toast" id="toast" hidden><span id="toastT"></span><button id="toastU">되돌리기</button></div>
+
+<script src="vendor/supabase.js"></script>
+<script src="vendor/zxing.min.js" defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
