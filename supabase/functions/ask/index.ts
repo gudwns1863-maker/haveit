@@ -22,7 +22,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   // 로그인한 사람만, 하루 횟수 안에서만 써요
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  // 앱이 보낸 공개 키를 우선 쓰고, 없으면 서버에 저장된 공개 키를 써요
+  const key = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, key, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
   });
   const { data: allowed, error: authErr } = await sb.rpc("use_ai");
