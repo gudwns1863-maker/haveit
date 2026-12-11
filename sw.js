@@ -1,5 +1,5 @@
 // 해브잇 서비스 워커: 앱 화면 파일을 저장해 두고, 인터넷이 없어도 열리게 해요.
-const V = 'haveit-v4';
+const V = 'haveit-v5';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'config.js', 'manifest.webmanifest',
   'vendor/supabase.js', 'vendor/zxing.min.js', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
