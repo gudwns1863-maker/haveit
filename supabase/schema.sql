@@ -58,6 +58,12 @@ create policy "family uses docs" on public.docs for all to authenticated
   using (household_id = public.my_hid()) with check (household_id = public.my_hid());
 -- usage 표는 아래 함수로만 써요(정책 없음 = 직접 접근 불가).
 
+-- 앱이 표를 읽고 쓸 수 있게 허락해요 (실제로 볼 수 있는 범위는 위 정책이 정해요)
+grant select on public.households, public.members to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+revoke all on public.households, public.members, public.docs, public.usage from anon;
+revoke all on public.usage from authenticated;
+
 -- 실시간으로 함께 보기
 alter table public.docs replica identity full;
 alter table public.members replica identity full;
