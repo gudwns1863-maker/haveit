@@ -253,7 +253,7 @@ function gotCode(code){if(!$('#aCode'))return;$('#aCode').value=code;if(!fillCod
 async function ask(prompt,f){const r=await sample(prompt,{images:[f],modelTier:'quick'});const m=r.text.match(/[\[{][\s\S]*[\]}]/);return m?JSON.parse(m[0]):null}
 const noAI='지금은 사진을 읽을 수 없어요(인터넷 연결 확인). 직접 적어주세요.';
 async function readDate(e){const f=e.target.files[0];e.target.value='';if(!f)return;if(!sample){fstat(noAI,'err');return}fstat('기한 날짜를 읽는 중…');
- try{const j=await ask('상품 포장 사진입니다. 소비기한(유통기한, 사용기한, EXP, BB 포함) 날짜와 보이면 상품명을 찾으세요. 오늘은 '+ymd(new Date())+'. 연도가 없으면 오늘 이후 가장 가까운 날짜로. JSON만: {"date":"YYYY-MM-DD"|null,"name":string|null}',f);
+ try{const j=await ask('상품 포장 사진입니다. 소비기한(유통기한, 사용기한, EXP, BB 포함) 날짜와 보이면 상품명을 찾으세요. 오늘은 '+ymd(new Date())+'. 기한 대신 제조일(MFG, 제조일자)과 "제조일로부터 N개월/N년" 같은 문구가 있으면 그걸로 기한을 계산하세요. 연도가 없으면 오늘 이후 가장 가까운 날짜로. JSON만: {"date":"YYYY-MM-DD"|null,"name":string|null}',f);
   if(j&&/^\d{4}-\d{2}-\d{2}$/.test(j.date||'')){setExp(j.date,'포장에서 읽은 날짜예요.');if(j.name&&!$('#aName').value){$('#aName').value=String(j.name).slice(0,40);$('#aName').dispatchEvent(new Event('change'))}fstat(j.date.replace(/-/g,'.')+'까지예요 ('+dd(left(j.date))+'). 맞으면 추가하기를 눌러주세요.','ok')}
   else fstat('날짜를 찾지 못했어요. 날짜 부분이 잘 보이게 다시 찍어주세요.','err')}catch(err){fstat(err&&err.code==='rate_limited'?'잠시 후 다시 시도해주세요.':'사진을 읽지 못했어요.','err')}}
 async function readReceipt(e){const fs=[...e.target.files].slice(0,4);e.target.value='';if(!fs.length)return;if(!sample){fstat(noAI,'err');return}fstat('주문내역에서 물건을 찾고 있어요…');
@@ -266,7 +266,7 @@ async function readReceipt(e){const fs=[...e.target.files].slice(0,4);e.target.v
 
 async function readShelf(e){const fs=[...e.target.files].slice(0,4);e.target.value='';if(!fs.length)return;if(!sample){fstat(noAI,'err');return}
  fstat(`사진 ${fs.length}장에서 물건을 찾고 있어요. 10초쯤 걸려요`);const sp=space();
- try{const r=await sample('물건 사진입니다. 탁자에 모아 놓은 택배 상품이거나 보관함(냉장고 칸, 냉동실, 서랍, 찬장, 욕실 선반 등)일 수 있어요. 포장의 상품명과 소비기한·유통기한 날짜를 최대한 읽으세요. 기한 관리가 필요한 물건을 모두 찾아 목록으로 만드세요. 같은 물건이 여러 개면 qty로 합치세요. 오늘은 '+ymd(new Date())+'. 각 항목: name(짧은 한국어 이름, 상표가 읽히면 포함), qty(숫자), group(식품/뷰티·위생), kind(식품이면 '+KN.join('/')+' 중 하나), place(이 사진이 어느 장소인지 '+sp.places.join('/')+' 중 하나), date(포장에서 기한 날짜가 읽히면 YYYY-MM-DD, 아니면 null), days(date가 없으면 지금부터 남은 보관 가능 일수를 상태와 종류로 추정). JSON 배열만 답하세요.',{images:fs,modelTier:'default'});
+ try{const r=await sample('물건 사진입니다. 탁자에 모아 놓은 택배 상품이거나 보관함(냉장고 칸, 냉동실, 서랍, 찬장, 욕실 선반 등)일 수 있어요. 포장의 상품명과 소비기한·유통기한 날짜를 최대한 읽으세요. 기한 관리가 필요한 물건을 모두 찾아 목록으로 만드세요. 같은 물건이 여러 개면 qty로 합치세요. 오늘은 '+ymd(new Date())+'. 각 항목: name(짧은 한국어 이름, 상표가 읽히면 포함), qty(숫자), group(식품/뷰티·위생), kind(식품이면 '+KN.join('/')+' 중 하나), place(이 사진이 어느 장소인지 '+sp.places.join('/')+' 중 하나), date(포장에서 기한 날짜가 읽히면 YYYY-MM-DD. 제조일과 "제조일로부터 N개월/N년" 문구가 있으면 계산한 날짜. 아니면 null), days(date가 없으면 지금부터 남은 보관 가능 일수를 상태와 종류로 추정). JSON 배열만 답하세요.',{images:fs,modelTier:'default'});
   const m=r.text.match(/\[[\s\S]*\]/),j=m?JSON.parse(m[0]):[];
   if(!Array.isArray(j)||!j.length){fstat('물건을 찾지 못했어요. 밝은 곳에서 칸 전체가 보이게 다시 찍어주세요.','err');return}
   const rows=j.slice(0,60).map(x=>{const name=String(x.name||'').slice(0,40),dated=/^\d{4}-\d{2}-\d{2}$/.test(x.date||'');return {name,qty:Math.max(1,+x.qty||1),price:lastPrice(name),group:meta.groups.includes(x.group)?x.group:guessGroup(name),kind:KN.includes(x.kind)?x.kind:guess(name),place:sp.places.includes(x.place)?x.place:sp.places[0],space:sp.id,exp:dated?x.date:addDays(Math.min(1095,Math.max(0,Math.round(+x.days)||7))),dated}}).filter(x=>x.name);
