@@ -21,7 +21,7 @@ create unique index if not exists members_one_family on public.members(user_id);
 -- 물건(item), 장보기(shop), 안 산 기록(skip), 바코드(code), 설정(meta)
 create table if not exists public.docs (
   household_id uuid not null references public.households(id) on delete cascade,
-  kind text not null check (kind in ('item','shop','skip','code','meta')),
+  kind text not null check (kind in ('item','shop','skip','code','meta','photo')),
   id text not null,
   data jsonb not null,
   updated_at timestamptz not null default now(),

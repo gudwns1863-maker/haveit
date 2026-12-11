@@ -92,7 +92,7 @@ input,select,textarea{width:100%;min-height:44px;font:16px "Noto Sans KR",sans-s
 .selbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:496px;background:var(--band);color:#fff;border-radius:24px;display:flex;gap:6px;align-items:center;padding:8px;z-index:7;flex-wrap:wrap}
 .selbar[hidden]{display:none}
 .selbar span{flex:1 1 100%;text-align:center;font-size:14px;padding-top:2px}
-.selbar button{flex:1;min-height:44px;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+.selbar button{flex:1 1 calc(25% - 6px);min-height:44px;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
 .selbar button.g{background:#2f9a5a}.selbar button.r{background:#c8432c}
 .scrim{position:fixed;inset:0;background:rgba(5,12,8,.5);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .scrim[hidden]{display:none}
@@ -165,6 +165,13 @@ input,select,textarea{width:100%;min-height:44px;font:16px "Noto Sans KR",sans-s
 .scanner .sbar{background:var(--band);color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
 .scanner .sbar p{margin:0;text-align:center}
 .scanner .sbar .btns button{background:rgba(255,255,255,.12);color:#fff;border:0}
+.sheet label.btn{display:flex;align-items:center;justify-content:center;margin:0;font-size:15px}
+.phbig{width:100%;border-radius:14px;margin-top:8px;display:block}
+.phbtn{margin-left:auto;border:1px solid var(--line);background:var(--soft);border-radius:10px;min-height:36px;padding:0 10px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.phbtn img{width:40px;height:30px;object-fit:cover;border-radius:6px;display:block}
+.spc .places button{border:0;background:var(--soft);border-radius:99px;padding:6px 12px;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.spc .places button img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.hmon{font-size:14px;color:var(--mut);margin:18px 4px 0}
 .spc .places{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .spc .places span{background:var(--soft);border-radius:99px;padding:6px 12px;font-size:14px}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.6}}}
@@ -179,6 +186,7 @@ input,select,textarea{width:100%;min-height:44px;font:16px "Noto Sans KR",sans-s
    <button class="pillbtn" id="spaceBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span id="spaceName">우리집</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
    <span class="sp"></span>
    <button class="pillbtn icon" id="searchBtn" aria-label="검색" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+   <a class="pillbtn" href="#history">기록</a>
    <button class="pillbtn" id="tidyBtn" aria-pressed="false">선택</button>
   </div>
   <input id="q" type="search" placeholder="물건 이름으로 찾기" aria-label="검색" hidden>
@@ -209,22 +217,34 @@ input,select,textarea{width:100%;min-height:44px;font:16px "Noto Sans KR",sans-s
  <section class="view" id="v-more" hidden>
   <h1>더보기</h1>
   <div class="card sec" style="padding:4px 16px">
+   <a class="opt" href="#history"><span class="grow">기록 보기 (날짜 지난 것 · 다 쓴 것)</span><span class="meta">›</span></a>
    <a class="opt" href="#report"><span class="grow">아낀 돈 보기</span><span class="meta" id="myRep"></span></a>
    <a class="opt" href="#recipes"><span class="grow">남은 재료로 요리하기</span><span class="meta">›</span></a>
    <a class="opt" href="#family"><span class="grow">가족과 함께 쓰기</span><span class="meta" id="myFam"></span></a>
    <a class="opt" href="#spaces"><span class="grow">보관 장소 관리</span><span class="meta" id="mySp"></span></a>
    <button class="opt" id="installBtn" style="border:0"><span class="grow">홈 화면에 앱 추가하기</span><span class="meta">›</span></button>
   </div>
-  <div class="card sec"><h3>알림</h3>
-   <div class="set"><label for="sLead">며칠 전부터 알려드릴까요?</label><select id="sLead"><option value="1">1일 전</option><option value="2">2일 전</option><option value="3">3일 전</option><option value="5">5일 전</option><option value="7">7일 전</option></select></div>
-   <div class="set"><label for="sTime">알림 받을 시간</label><input id="sTime" type="time"></div>
-   <div class="set" style="border:0"><label for="sExpired">날짜 지난 것도 알려주기</label><input id="sExpired" type="checkbox" style="width:22px;height:22px;min-height:0;accent-color:var(--grn)"></div>
-   <p class="note">지금은 앱을 열면 홈 맨 위에 보여드려요. 휴대폰 알림은 곧 이 시간에 보내드릴게요.</p>
+  <div class="card sec"><h3>휴대폰 알림</h3>
+   <div class="set"><span id="pushState">꺼져 있어요</span><button class="btn pri" id="pushBtn">알림 켜기</button></div>
+   <div class="set"><label for="pTime">알림 받을 시간</label><input id="pTime" type="time"></div>
+   <div style="padding:12px 0"><span>언제 알려드릴까요?</span><div class="chips" id="pLeads"></div></div>
+   <p class="note" style="margin:0">하루에 한 번, 정한 시간에 모아서 알려드려요. 물건마다 누구에게 알릴지는 물건을 눌러서 정할 수 있어요.</p>
+   <div class="status" id="pushMsg" role="status"></div>
+  </div>
+  <div class="card sec"><h3>홈 화면</h3>
+   <div class="set" style="border:0"><label for="sLead">'빨리 써야 할 것'에 넣을 때</label><select id="sLead"><option value="1">1일 전부터</option><option value="2">2일 전부터</option><option value="3">3일 전부터</option><option value="5">5일 전부터</option><option value="7">7일 전부터</option></select></div>
   </div>
   <div class="card sec"><h3>바코드</h3>
    <div class="set" style="border:0"><span>저장된 바코드 <b id="sCat">0</b>개</span><button class="btn" id="clrCat">모두 지우기</button></div>
   </div>
   <div class="card sec"><h3>내 기록</h3><div class="btns" style="margin-top:10px"><button class="btn" id="copy">기록 복사하기</button><button class="btn red" id="wipe">기록 모두 지우기</button></div><div class="status" id="myStatus" role="status"></div></div>
+ </section>
+
+ <section class="view" id="v-history" hidden>
+  <a class="back" href="#home" id="hBack">‹ 뒤로</a><h1>기록</h1>
+  <div class="seg sec" id="hSeg" role="group" aria-label="기록 종류"><button data-h="expired">날짜 지난 것</button><button data-h="ate">다 쓴 것</button><button data-h="waste">버린 것</button></div>
+  <p class="note" id="hNote"></p>
+  <div id="hList"></div>
  </section>
 
  <section class="view" id="v-report" hidden>
@@ -269,7 +289,7 @@ input,select,textarea{width:100%;min-height:44px;font:16px "Noto Sans KR",sans-s
   <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>달력</a>
   <a href="#more" data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>더보기</a>
  </nav>
- <div class="selbar" id="selbar" hidden><span id="selN">0개 선택</span><button class="g" data-bulk="ate">다 썼어요</button><button class="r" data-bulk="waste">버렸어요</button><button data-bulk="del">삭제</button><button data-bulk="done">닫기</button></div>
+ <div class="selbar" id="selbar" hidden><span id="selN">0개 선택</span><button data-bulk="all" id="selAll">전체 선택</button><button class="g" data-bulk="ate">다 썼어요</button><button class="r" data-bulk="waste">버렸어요</button><button data-bulk="move">옮기기</button><button data-bulk="notify">알림</button><button data-bulk="del">삭제</button><button data-bulk="done">닫기</button></div>
 </div>
 
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>

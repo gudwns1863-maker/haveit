@@ -81,8 +81,10 @@ function render(){
  if(view==='recipes')renderPick();
  if(view==='report')renderReport();
  if(view==='family')renderFamily();
+ if(view==='history')renderHistory();
  $('#selbar').hidden=!(tidy&&view==='home');$('#tabbar').hidden=tidy&&view==='home';
  $('#selN').textContent=picked.size+'개 선택';
+ {const ids=shownItems().map(i=>i.id);$('#selAll').textContent=ids.length&&ids.every(id=>picked.has(id))?'전체 해제':'전체 선택'}
 }
 function row(i){const sel=tidy&&i.state==='in';return `<li><button class="it${sel?' sel':''}" data-open="${esc(i.id)}"${sel?` aria-pressed="${picked.has(i.id)}"`:''}>${sel?'<span class="ck"></span>':''}${badge(i)}<span><span class="nm">${esc(i.name)}${i.qty>1?' <span class="meta">×'+esc(i.qty)+'</span>':''}</span><span class="meta">${esc(i.place)} · ${esc(i.exp.replace(/-/g,'.'))}</span></span>${remHtml(i)}</button></li>`}
 function card(title,color,list){return list.length?`<div class="grp"><h3><i style="background:${color}"></i>${esc(title)} <span>${list.length}개</span></h3><ul class="list">${list.map(row).join('')}</ul></div>`:''}
@@ -97,7 +99,7 @@ function renderHome(){
  const r=L.filter(i=>(grp==='전체'||i.group===grp)&&(!q||i.name.includes(q)||i.kind.includes(q)||i.place.includes(q))).sort((a,b)=>a.exp.localeCompare(b.exp));
  $('#demoNote').hidden=!demo;
  let h='';
- if(meta.sort==='place'){const ps=[...space().places,...new Set(r.map(i=>i.place).filter(p=>!space().places.includes(p)))];h=ps.map(p=>card(p,'var(--ink)',r.filter(i=>i.place===p))).join('')}
+ if(meta.sort==='place'){const ps=[...space().places,...new Set(r.map(i=>i.place).filter(p=>!space().places.includes(p)))];h=ps.map(p=>placeCard(p,r.filter(i=>i.place===p),!q&&grp==='전체')).join('')}
  else{const L2=f=>r.filter(i=>f(left(i.exp)));h=card('날짜가 지났어요','var(--red)',L2(d=>d<0))+card(meta.lead+'일 안에 써야 해요','var(--red)',L2(d=>d>=0&&d<=meta.lead))+card('일주일 안에 써야 해요','#e9a800',L2(d=>d>meta.lead&&d<=7))+card('여유 있어요','var(--grn)',L2(d=>d>7))}
  $('#groups').innerHTML=h||`<div class="empty">${q?'검색 결과가 없어요.':'아직 아무것도 없어요. 아래 가운데 + 버튼을 눌러 물건을 추가하세요.'}</div>`;
 }
@@ -117,9 +119,9 @@ function renderCal(){
  $('#calDay').innerHTML=`<h3><i style="background:var(--ink)"></i>${sd.getMonth()+1}월 ${sd.getDate()}일 <span>${sel.length}개</span></h3>`+(sel.length?`<ul class="list">${sel.map(row).join('')}</ul>`:'<p class="empty" style="padding:16px">이 날 기한이 끝나는 물건이 없어요.</p>');
 }
 function renderSpaces(){
- $('#spaceList').innerHTML=meta.spaces.map(s=>{const L=items.filter(i=>i.space===s.id&&i.state==='in');return `<div class="card sec spc"><div class="hd"><h2>${esc(s.name)}${s.id===meta.cur?' <span class="meta">· 지금 보는 곳</span>':''}</h2><span class="meta">${L.length}개</span></div><div class="places">${s.places.map(p=>`<span>${esc(p)} ${L.filter(i=>i.place===p).length}</span>`).join('')}</div><div class="btns">${s.id===meta.cur?'':`<button class="btn pri" data-sp="go" data-id="${esc(s.id)}">여기 보기</button>`}<button class="btn" data-sp="edit" data-id="${esc(s.id)}">편집</button></div></div>`}).join('');
+ $('#spaceList').innerHTML=meta.spaces.map(s=>{const L=items.filter(i=>i.space===s.id&&i.state==='in');return `<div class="card sec spc"><div class="hd"><h2>${esc(s.name)}${s.id===meta.cur?' <span class="meta">· 지금 보는 곳</span>':''}</h2><span class="meta">${L.length}개</span></div><div class="places">${s.places.map(p=>{const im=photoOf(s.id,p);return `<button data-pl="${esc(p)}" data-sid="${esc(s.id)}">${im?`<img src="${im}" alt="">`:''}${esc(p)} ${L.filter(i=>i.place===p).length}</button>`}).join('')}</div><p class="note" style="margin:0 0 10px">보관 위치를 누르면 사진을 찍어 둘 수 있어요.</p><div class="btns">${s.id===meta.cur?'':`<button class="btn pri" data-sp="go" data-id="${esc(s.id)}">여기 보기</button>`}<button class="btn" data-sp="edit" data-id="${esc(s.id)}">편집</button></div></div>`}).join('');
 }
-function renderMy(){$('#sLead').value=String(meta.lead);$('#sTime').value=meta.time;$('#sExpired').checked=!!meta.expired;$('#sCat').textContent=Object.keys(meta.catalog).length;$('#mySp').textContent=meta.spaces.length+'곳';const v=savings(monthStart());$('#myRep').textContent='이번 달 '+won(v.used+v.skM);$('#myFam').textContent=S.family?S.family.members.length+'명':'';$('#installBtn').hidden=!!standalone()}
+function renderMy(){$('#sLead').value=String(meta.lead);renderPush();$('#sCat').textContent=Object.keys(meta.catalog).length;$('#mySp').textContent=meta.spaces.length+'곳';const v=savings(monthStart());$('#myRep').textContent='이번 달 '+won(v.used+v.skM);$('#myFam').textContent=S.family?S.family.members.length+'명':'';$('#installBtn').hidden=!!standalone()}
 function renderShop(){
  $('#shopList').innerHTML=shop.length?shop.map(s=>{const st=s.done?[]:findStock(s.name,null,true);return `<li class="shop sh${s.done?' done':''}"><input type="checkbox" data-chk="${esc(s.id)}" ${s.done?'checked':''} aria-label="${esc(s.name)} 샀음"><span><span class="nm">${esc(s.name)}</span>${st.length?`<span class="meta warn">집에 있어요: ${esc(stockText(st[0]))}</span>`:''}</span>${st.length?`<button class="btn sm" data-skip="${esc(s.id)}">안 살래요</button>`:'<span></span>'}<button class="rmx" data-rm="${esc(s.id)}" aria-label="삭제">×</button></li>`}).join(''):'<li class="empty">살 것이 없어요. 위에 적어보세요.</li>';
  $('#shopCount').textContent=shop.length?`${shop.filter(s=>s.done).length}/${shop.length}`:'';
@@ -146,9 +148,9 @@ function renderReport(){
 }
 
 /* routing */
-const VIEWS=['home','shop','calendar','more','spaces','recipes','report','family'];
+const VIEWS=['home','shop','calendar','more','spaces','recipes','report','family','history'];
 function route(){view=(location.hash||'#home').slice(1);if(view==='my')view='more';if(!VIEWS.includes(view))view='home';if(view!=='home'&&tidy){tidy=false;picked.clear();$('#tidyBtn').setAttribute('aria-pressed','false');$('#tidyBtn').textContent='선택'}
- $$('.view').forEach(v=>v.hidden=v.id!=='v-'+view);const tab=['spaces','recipes','report','family'].includes(view)?'more':view;
+ $$('.view').forEach(v=>v.hidden=v.id!=='v-'+view);const tab=['spaces','recipes','report','family'].includes(view)?'more':view==='history'?'home':view;
  $$('.tabbar a').forEach(a=>{if(a.dataset.v===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});render();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 
@@ -165,13 +167,15 @@ $('#toastU').addEventListener('click',()=>{if(undoFn)undoFn();$('#toast').hidden
 /* item detail */
 function openItem(id){
  const i=items.find(x=>x.id===id);if(!i)return;const n=left(i.exp);
- openSheet(`<div style="display:flex;gap:12px;align-items:center">${badge(i)}<div style="flex:1"><h2>${esc(i.name)}</h2><span class="meta">${esc(i.group==='식품'?i.kind:i.group)} · ${esc(space().name)} ${esc(i.place)}</span></div>${remHtml(i)}</div>
+ openSheet(`<div style="display:flex;gap:12px;align-items:center">${badge(i)}<div style="flex:1"><h2>${esc(i.name)}</h2><span class="meta">${esc(i.group==='식품'?i.kind:i.group)} · ${esc(spName(i))} ${esc(i.place)}</span></div>${remHtml(i)}</div>
  <dl class="dl"><dt>소비기한</dt><dd>${esc(i.exp.replace(/-/g,'.'))} (${dd(n)})</dd><dt>산 날짜</dt><dd>${esc((i.buy||'-').replace(/-/g,'.'))}</dd><dt>개수</dt><dd>${esc(i.qty)}</dd><dt>산 가격</dt><dd>${i.price?won(i.price):'-'}</dd>${i.code?`<dt>바코드</dt><dd>${esc(i.code)}</dd>`:''}${i.memo?`<dt>메모</dt><dd>${esc(i.memo)}</dd>`:''}</dl>
  ${i.state==='in'?`<div class="btns"><button class="btn pri" data-act="ate">다 썼어요</button><button class="btn red" data-act="waste">버렸어요</button></div><div class="btns" style="margin-top:8px">${i.qty>1?'<button class="btn" data-act="use1">1개 썼어요</button>':''}<button class="btn" data-act="toshop">장보기에 넣기</button></div>
- <label for="mvPlace">보관 위치 바꾸기</label><select id="mvPlace">${[...new Set([...space().places,i.place])].map(p=>`<option ${p===i.place?'selected':''}>${esc(p)}</option>`).join('')}</select>`:`<button class="btn wide" data-act="restore">되돌리기</button>`}
+ <label for="mvPlace">보관 위치 바꾸기</label>${placeSel('mvPlace',i.space,i.place)}
+ <label for="mvNotify">알림 받을 사람</label>${notifySel('mvNotify',itemNotify(i))}`:`<button class="btn wide" data-act="restore">되돌리기</button>`}
  <div class="btns" style="margin-top:12px"><button class="btn" data-act="edit">수정</button><button class="btn red" data-act="del">삭제</button></div>`);
  const before={...i},undo=()=>{Object.assign(i,before);if(!items.includes(i))items.push(i);render();saveItem(i)};
- $('#mvPlace')?.addEventListener('change',async e=>{i.place=e.target.value;if(i.place.includes('냉동')&&left(i.exp)<30&&i.group==='식품')i.exp=addDays(30);closeSheet();render();toast(i.name+' → '+i.place,undo);await saveItem(i)});
+ $('#mvNotify')?.addEventListener('change',async e=>{const v=e.target.value,sv=spNotify(meta.spaces.find(x=>x.id===i.space)||space());if(v===sv)delete i.notify;else{i.notify=v;if(v==='me'&&!i.owner)i.owner=S.uid}toast(v==='me'?i.name+': 넣은 사람만 알림을 받아요':i.name+': 함께 쓰는 사람 모두 알림을 받아요');await saveItem(i)});
+ $('#mvPlace')?.addEventListener('change',async e=>{const [sid,pl]=splitPl(e.target.value);i.space=sid;i.place=pl;if(i.place.includes('냉동')&&left(i.exp)<30&&i.group==='식품')i.exp=addDays(30);closeSheet();render();toast(i.name+' → '+(sid!==space().id?spName(i)+' ':'')+i.place,undo);await saveItem(i)});
  $('#sheet').onclick=async e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
   if(a==='edit'){openAdd(i);return}
   if(a==='del'){items=items.filter(x=>x!==i);closeSheet();render();toast(i.name+' 삭제됨',()=>{items.push(i);render();saveItem(i)});await del('',i.id);return}
@@ -209,10 +213,11 @@ function openAdd(ed){
   <p class="note" id="expHint">포장에 날짜가 없으면 직접 정하세요.</p>
   <details class="more" ${ed?'open':''}><summary>더 적기 (안 적어도 돼요)</summary>
   <div class="two"><div><label for="aGroup">분류</label><select id="aGroup">${[...new Set([...meta.groups,i.group])].map(k=>`<option ${k===i.group?'selected':''}>${esc(k)}</option>`).join('')}</select></div><div id="kindBox"><label for="aKind">종류</label><select id="aKind">${KN.map(k=>`<option ${k===i.kind?'selected':''}>${k}</option>`).join('')}</select></div></div>
-  <label for="aPlace">보관 위치 (${esc(sp.name)})</label><select id="aPlace">${places.map(p=>`<option ${p===i.place?'selected':''}>${esc(p)}</option>`).join('')}</select>
+  <label for="aPlace">보관 위치</label>${placeSel('aPlace',ed?ed.space:sp.id,i.place)}
   <div class="two"><div><label for="aQty">개수</label><input id="aQty" type="number" min="1" inputmode="numeric" value="${esc(i.qty)}"></div><div><label for="aPrice">산 가격(원)</label><input id="aPrice" type="number" min="0" step="10" inputmode="numeric" value="${esc(i.price)}" placeholder="몰라도 돼요"></div></div>
   <div class="two"><div><label for="aBuy">산 날짜</label><input id="aBuy" type="date" value="${esc(i.buy||'')}"></div><div><label for="aCode">바코드</label><input id="aCode" inputmode="numeric" value="${esc(i.code)}" placeholder="찍으면 자동으로 채워져요"></div></div>
   <label for="aMemo">메모</label><input id="aMemo" value="${esc(i.memo)}" placeholder="예: 뜯었음, 반 남음">
+  <label for="aNotify">알림 받을 사람</label>${notifySel('aNotify',i.notify||spNotify(ed?meta.spaces.find(x=>x.id===ed.space)||sp:sp))}
   </details>
   <button class="btn pri wide" style="margin-top:16px">${ed?'저장하기':'추가하기'}</button>
   ${ed?'':'<button class="btn wide" data-more="1" style="margin-top:8px">추가하고 하나 더</button>'}
@@ -225,10 +230,11 @@ function openAdd(ed){
  $('#aName').addEventListener('change',()=>{const n=$('#aName').value;if(!expTouched){const d=usualDays(n);if(d){$('#aExp').value=addDays(d);$('#expHint').textContent=`냉장 보관하면 보통 ${d}일쯤으로 정해요. 상태를 보고 바꿔도 돼요.`}}if(!ed){const g=guessGroup(n);if(meta.groups.includes(g))$('#aGroup').value=g;syncKind()}if($('#aKind').value==='기타')$('#aKind').value=guess(n);const st=findStock(n,ed&&ed.id);if(st.length)fstat('집에 이미 있어요: '+st.slice(0,2).map(stockText).join(', '),'warn');else if($('#aStatus')?.classList.contains('warn'))fstat('')});
  $('#quick').onclick=e=>{const d=e.target.dataset.d;if(d)setExp(addDays(+d))};
  $('#aCode').addEventListener('change',()=>fillCode($('#aCode').value.trim()));
- $('#freq')?.addEventListener('click',e=>{const x=items.find(y=>y.id===e.target.dataset.f);if(!x)return;$('#aName').value=x.name;if(meta.groups.includes(x.group))$('#aGroup').value=x.group;$('#aKind').value=x.kind;if(places.includes(x.place))$('#aPlace').value=x.place;$('#aPrice').value=x.price||'';syncKind();const span=x.buy?Math.max(1,Math.round((parse(x.exp)-parse(x.buy))/864e5)):defDays(x);setExp(addDays(span));fstat('지난번처럼 '+span+'일 뒤로 채웠어요. 포장에 적힌 날짜와 같은지 봐주세요.','ok')});
+ $('#freq')?.addEventListener('click',e=>{const x=items.find(y=>y.id===e.target.dataset.f);if(!x)return;$('#aName').value=x.name;if(meta.groups.includes(x.group))$('#aGroup').value=x.group;$('#aKind').value=x.kind;setPl(sp.id,x.place);$('#aPrice').value=x.price||'';syncKind();const span=x.buy?Math.max(1,Math.round((parse(x.exp)-parse(x.buy))/864e5)):defDays(x);setExp(addDays(span));fstat('지난번처럼 '+span+'일 뒤로 채웠어요. 포장에 적힌 날짜와 같은지 봐주세요.','ok')});
  $('#fShelf')?.addEventListener('change',readShelf);$('#fBar')?.addEventListener('change',readBar);$('#bBar')?.addEventListener('click',scanLive);$('#fDate')?.addEventListener('change',readDate);$('#fRec')?.addEventListener('change',readReceipt);
  $('#aForm').addEventListener('submit',async e=>{e.preventDefault();
-  const o={...(ed||{}),id:ed?ed.id:uid36(),name:$('#aName').value.trim(),group:$('#aGroup').value,kind:$('#aKind').value,place:$('#aPlace').value,space:ed?ed.space:sp.id,exp:$('#aExp').value,qty:Math.max(1,+$('#aQty').value||1),price:+$('#aPrice').value||0,buy:$('#aBuy').value,code:$('#aCode').value.trim(),memo:$('#aMemo').value.trim(),state:ed?ed.state:'in',added:ed?ed.added:Date.now()};
+  const o={...(ed||{}),id:ed?ed.id:uid36(),name:$('#aName').value.trim(),group:$('#aGroup').value,kind:$('#aKind').value,place:splitPl($('#aPlace').value)[1],space:splitPl($('#aPlace').value)[0],exp:$('#aExp').value,qty:Math.max(1,+$('#aQty').value||1),price:+$('#aPrice').value||0,buy:$('#aBuy').value,code:$('#aCode').value.trim(),memo:$('#aMemo').value.trim(),state:ed?ed.state:'in',added:ed?ed.added:Date.now(),owner:ed?ed.owner:S.uid};
+  {const nv=$('#aNotify').value;if(nv===spNotify(meta.spaces.find(x=>x.id===o.space)))delete o.notify;else{o.notify=nv;if(nv==='me'&&!o.owner)o.owner=S.uid}}
   if(!o.name||!o.exp)return;
   leaveDemo();const k=items.findIndex(x=>x.id===o.id);if(k>=0)items[k]=o;else items.push(o);
   if(o.code){const c={name:o.name,group:o.group,kind:o.kind,place:o.place,days:o.buy?Math.max(0,Math.round((parse(o.exp)-parse(o.buy))/864e5)):0};meta.catalog[o.code]=c;S.put('code',{id:o.code,...c})}
@@ -237,7 +243,7 @@ function openAdd(ed){
   if(again){openAdd();fstat('추가했어요: '+o.name+'. 다음 물건을 찍거나 적어주세요.','ok')}else toast((ed?'저장했어요: ':'추가했어요: ')+o.name+' ('+dd(left(o.exp))+')');
   await saveItem(o)});
 }
-function fillCode(c){const x=meta.catalog[c];if(!x)return false;if(x.days&&!expTouched){$('#aExp').value=addDays(x.days);$('#expHint').textContent=`지난번엔 ${x.days}일 뒤였어요. 포장에 적힌 날짜와 같은지 봐주세요.`}$('#aName').value=x.name;if(x.group&&meta.groups.includes(x.group))$('#aGroup').value=x.group;$('#aKind').value=x.kind||guess(x.name);if(x.place&&space().places.includes(x.place))$('#aPlace').value=x.place;$('#kindBox').style.visibility=$('#aGroup').value==='식품'?'visible':'hidden';return true}
+function fillCode(c){const x=meta.catalog[c];if(!x)return false;if(x.days&&!expTouched){$('#aExp').value=addDays(x.days);$('#expHint').textContent=`지난번엔 ${x.days}일 뒤였어요. 포장에 적힌 날짜와 같은지 봐주세요.`}$('#aName').value=x.name;if(x.group&&meta.groups.includes(x.group))$('#aGroup').value=x.group;$('#aKind').value=x.kind||guess(x.name);if(x.place)setPl(space().id,x.place);$('#kindBox').style.visibility=$('#aGroup').value==='식품'?'visible':'hidden';return true}
 async function readBar(e){const f=e.target.files[0];e.target.value='';if(!f)return;fstat('바코드를 읽는 중…');let code=null;
  try{if('BarcodeDetector' in window){const r=await new BarcodeDetector().detect(await createImageBitmap(f));if(r[0])code=r[0].rawValue}}catch(err){}
  if(!code&&window.ZXing){const u=URL.createObjectURL(f);try{code=(await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(u)).getText()}catch(err){}URL.revokeObjectURL(u)}
@@ -278,7 +284,7 @@ function openReview(rows,opt){const sp=space();
  $('#sheet').onchange=e=>{if(e.target.dataset.k!=null)cnt();if(e.target.id==='rvPlace'){rows.forEach((x,k)=>{x.place=e.target.value||x.place0||x.place;$(`[data-m="${k}"]`).innerHTML=meta1(x)})}};
  rows.forEach(x=>x.place0=x.place);
  $('#rvAll').onclick=()=>{$$('#sheet [data-k]').forEach(c=>c.checked=true);cnt()};$('#rvNone').onclick=()=>{$$('#sheet [data-k]').forEach(c=>c.checked=false);cnt()};
- $('#rAdd').onclick=async()=>{leaveDemo();const add=[],pl=$('#rvPlace')?.value;rows.forEach((x,k)=>{if(!$(`[data-k="${k}"]`).checked)return;const o={name:$(`[data-n="${k}"]`).value.trim()||x.name,qty:x.qty,price:x.price||0,group:x.group,kind:x.kind,place:pl||x.place0,space:sp.id,exp:$(`[data-e="${k}"]`).value||x.exp,id:uid36(),buy:ymd(new Date()),code:'',memo:'',state:'in',added:Date.now()};items.push(o);add.push(o)});closeSheet();if(view!=='home')location.hash='#home';render();toast(add.length+'개를 추가했어요');for(const o of add)await saveItem(o)};
+ $('#rAdd').onclick=async()=>{leaveDemo();const add=[],pl=$('#rvPlace')?.value;rows.forEach((x,k)=>{if(!$(`[data-k="${k}"]`).checked)return;const o={name:$(`[data-n="${k}"]`).value.trim()||x.name,qty:x.qty,price:x.price||0,group:x.group,kind:x.kind,place:pl||x.place0,space:sp.id,exp:$(`[data-e="${k}"]`).value||x.exp,id:uid36(),buy:ymd(new Date()),code:'',memo:'',state:'in',added:Date.now(),owner:S.uid};items.push(o);add.push(o)});closeSheet();if(view!=='home')location.hash='#home';render();toast(add.length+'개를 추가했어요');for(const o of add)await saveItem(o)};
 }
 
 /* spaces */
@@ -288,6 +294,7 @@ function switchSpace(id){meta.cur=id;grp='전체';picked.clear();saveMeta();rend
 function openSpaceEdit(s){const isNew=!s;s=s||{id:uid36(),name:'',places:['냉장실','냉동실','실온']};
  const used=p=>items.some(i=>i.space===s.id&&i.place===p&&i.state==='in');
  openSheet(`<h2>${isNew?'장소 추가':'장소 편집'}</h2><label for="spName">장소 이름</label><input id="spName" value="${esc(s.name)}" placeholder="예: 회사, 부모님 댁" required>
+ <label for="spNotify">이 장소 물건의 알림</label>${notifySel('spNotify',spNotify(s))}<p class="note">가족과 함께 써도, '넣은 사람만'으로 하면 다른 가족에게는 알림이 가지 않아요. 물건마다 따로 바꿀 수도 있어요.</p>
  <label>보관 위치</label><div id="spPlaces"></div><div class="bar1" style="margin-top:8px"><input id="spNew" placeholder="예: 욕실, 김치냉장고" aria-label="새 보관 위치"><button class="btn" id="spAdd" style="flex:none">추가</button></div>
  <button class="btn pri wide" id="spSave" style="margin-top:16px">저장</button>${!isNew&&meta.spaces.length>1?'<button class="btn red wide" id="spDel" style="margin-top:8px">이 장소 삭제</button>':''}<div class="status" id="spStatus" role="status"></div>`);
  let places=s.places.slice();
@@ -295,12 +302,12 @@ function openSpaceEdit(s){const isNew=!s;s=s||{id:uid36(),name:'',places:['냉�
  $('#spPlaces').onclick=e=>{const k=e.target.dataset.pk;if(k!=null){places.splice(+k,1);draw()}};
  const addP=()=>{const v=$('#spNew').value.trim();if(v&&!places.includes(v)){places.push(v);draw()}$('#spNew').value=''};
  $('#spAdd').onclick=addP;$('#spNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addP()}});
- $('#spSave').onclick=()=>{const n=$('#spName').value.trim();if(!n||!places.length){$('#spStatus').textContent='이름과 보관 위치를 하나 이상 넣어주세요.';$('#spStatus').className='status err';return}s.name=n;s.places=places;if(isNew)meta.spaces.push(s);saveMeta();closeSheet();render();toast(n+' 저장됨')};
+ $('#spSave').onclick=()=>{const n=$('#spName').value.trim();if(!n||!places.length){$('#spStatus').textContent='이름과 보관 위치를 하나 이상 넣어주세요.';$('#spStatus').className='status err';return}s.name=n;s.places=places;s.notify=$('#spNotify').value;if(isNew)meta.spaces.push(s);saveMeta();closeSheet();render();toast(n+' 저장됨')};
  $('#spDel')?.addEventListener('click',()=>{if(items.some(i=>i.space===s.id&&i.state==='in')){$('#spStatus').textContent='물건이 남아 있는 장소는 지울 수 없어요. 물건을 먼저 정리해주세요.';$('#spStatus').className='status err';return}meta.spaces=meta.spaces.filter(x=>x!==s);if(meta.cur===s.id)meta.cur=meta.spaces[0].id;saveMeta();closeSheet();render();toast(s.name+' 삭제됨')});
 }
 $('#spaceBtn').addEventListener('click',openSpacePicker);
 $('#addSpace').addEventListener('click',()=>openSpaceEdit());
-$('#spaceList').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;const s=meta.spaces.find(x=>x.id===b.dataset.id);if(b.dataset.sp==='go'){switchSpace(s.id);location.hash='#home'}else openSpaceEdit(s)});
+$('#spaceList').addEventListener('click',e=>{const pl=e.target.closest('[data-pl]');if(pl){openPlace(pl.dataset.sid,pl.dataset.pl);return}const b=e.target.closest('[data-sp]');if(!b)return;const s=meta.spaces.find(x=>x.id===b.dataset.id);if(b.dataset.sp==='go'){switchSpace(s.id);location.hash='#home'}else openSpaceEdit(s)});
 
 /* groups edit */
 function openGroups(){
@@ -313,7 +320,12 @@ function openGroups(){
 $('#tidyBtn').addEventListener('click',()=>{tidy=!tidy;picked.clear();$('#tidyBtn').setAttribute('aria-pressed',tidy);$('#tidyBtn').textContent=tidy?'취소':'선택';render()});
 $('#selbar').addEventListener('click',async e=>{const a=e.target.dataset.bulk;if(!a)return;
  if(a==='done'){$('#tidyBtn').click();return}
+ if(a==='all'){const ids=shownItems().map(i=>i.id);const on=ids.length&&ids.every(id=>picked.has(id));ids.forEach(id=>on?picked.delete(id):picked.add(id));render();return}
  const sel=items.filter(i=>picked.has(i.id));if(!sel.length){toast('물건을 먼저 눌러서 골라주세요');return}
+ if(a==='notify'){openSheet(`<h2>고른 ${sel.length}개의 알림</h2><p class="note">기한이 다가오면 누가 알림을 받을까요?</p><button class="opt" data-nt="family"><span class="grow">함께 쓰는 사람 모두</span></button><button class="opt" data-nt="me" style="border:0"><span class="grow">넣은 사람만</span></button>`);
+  $('#sheet').onclick=async ev=>{const b=ev.target.closest('[data-nt]');if(!b)return;const v=b.dataset.nt;closeSheet();for(const i of sel){const sv=spNotify(meta.spaces.find(x=>x.id===i.space));if(v===sv)delete i.notify;else{i.notify=v;if(v==='me'&&!i.owner)i.owner=S.uid}saveItem(i)}picked.clear();render();toast(`${sel.length}개: ${v==='me'?'넣은 사람만':'함께 쓰는 사람 모두'} 알림을 받아요`)};return}
+ if(a==='move'){openSheet(`<h2>고른 ${sel.length}개를 어디로 옮길까요?</h2>${meta.spaces.map(s=>s.places.map(p=>`<button class="opt" data-mv="${esc(s.id+'|'+p)}"><span class="grow">${meta.spaces.length>1?esc(s.name)+' · ':''}${esc(p)}</span></button>`).join('')).join('')}`);
+  $('#sheet').onclick=async ev=>{const b=ev.target.closest('[data-mv]');if(!b)return;const [sid,pl]=splitPl(b.dataset.mv);closeSheet();for(const i of sel){i.space=sid;i.place=pl;saveItem(i)}picked.clear();render();toast(`${sel.length}개를 ${pl}(으)로 옮겼어요`)};return}
  const before=sel.map(i=>({...i}));
  if(a==='del')items=items.filter(i=>!picked.has(i.id));else sel.forEach(i=>{i.state=a;i.doneAt=Date.now()});
  picked.clear();render();
@@ -330,7 +342,7 @@ $('#v-shop').addEventListener('click',async e=>{const t=e.target;
  if(t.dataset.rm){const s=shop.find(x=>x.id===t.dataset.rm);shop=shop.filter(x=>x!==s);render();toast(s.name+' 삭제됨',()=>{shop.push(s);render();saveShop(s)});await del('shop',s.id)}});
 $('#v-shop').addEventListener('change',e=>{const id=e.target.dataset.chk;if(!id)return;const s=shop.find(x=>x.id===id);s.done=e.target.checked;render();saveShop(s)});
 $('#toFridge').addEventListener('click',async()=>{leaveDemo();const sp=space(),bought=shop.filter(s=>s.done),add=[];
- for(const s of bought){const prev=items.filter(i=>i.name===s.name).pop(),g=prev?prev.group:guessGroup(s.name),k=prev?prev.kind:guess(s.name);const o={id:uid36(),name:s.name,group:g,kind:k,space:sp.id,place:prev&&sp.places.includes(prev.place)?prev.place:sp.places[0],buy:ymd(new Date()),qty:1,price:prev?prev.price:0,code:'',memo:'',state:'in',added:Date.now()};o.exp=addDays(defDays(o));items.push(o);add.push(o)}
+ for(const s of bought){const prev=items.filter(i=>i.name===s.name).pop(),g=prev?prev.group:guessGroup(s.name),k=prev?prev.kind:guess(s.name);const o={id:uid36(),owner:S.uid,name:s.name,group:g,kind:k,space:sp.id,place:prev&&sp.places.includes(prev.place)?prev.place:sp.places[0],buy:ymd(new Date()),qty:1,price:prev?prev.price:0,code:'',memo:'',state:'in',added:Date.now()};o.exp=addDays(defDays(o));items.push(o);add.push(o)}
  shop=shop.filter(s=>!s.done);location.hash='#home';render();toast(add.length+'개를 집에 넣었어요');for(const o of add)await saveItem(o);for(const s of bought)await del('shop',s.id)});
 
 /* recipes */
@@ -353,8 +365,6 @@ $('#rcGo').addEventListener('click',async()=>{const st=$('#rcStatus');
 $('#perSeg').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;per=p;$$('#perSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));render()});
 const setM=(k,v)=>{meta[k]=v;render();saveMeta()};
 $('#sLead').addEventListener('change',e=>setM('lead',+e.target.value));
-$('#sTime').addEventListener('change',e=>setM('time',e.target.value));
-$('#sExpired').addEventListener('change',e=>setM('expired',e.target.checked));
 $('#clrCat').addEventListener('click',()=>{const c=meta.catalog;meta.catalog={};for(const k in c)S.del('code',k);render();toast('저장된 바코드를 지웠어요',()=>{for(const k in c){meta.catalog[k]=c[k];S.put('code',{id:k,...c[k]})}render()})});
 $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({items,shop,settings:meta},null,1));$('#myStatus').textContent='클립보드에 복사했어요.'}catch(e){$('#myStatus').textContent='복사할 수 없는 화면이에요.'}});
 $('#wipe').addEventListener('click',()=>{openSheet(`<h2>기록을 모두 지울까요?</h2><p class="note">모든 장소의 물건, 장보기, 아낀 돈 기록이 사라져요. 가족과 함께 쓰고 있다면 가족 화면에서도 사라져요. 되돌릴 수 없어요.</p><div class="btns" style="margin-top:16px"><button class="btn" data-w="no">취소</button><button class="btn red" data-w="yes">지우기</button></div>`);
@@ -366,7 +376,7 @@ $('#searchBtn').addEventListener('click',()=>{const q=$('#q'),on=q.hidden;q.hidd
 $('#q').addEventListener('input',render);
 $('#sortSeg').addEventListener('click',e=>{const s=e.target.dataset.s;if(s)setM('sort',s)});
 $('#grpChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='editG'){openGroups();return}grp=b.dataset.g;render()});
-$('#groups').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(!o)return;if(tidy){const id=o.dataset.open;picked.has(id)?picked.delete(id):picked.add(id);render();return}openItem(o.dataset.open)});
+$('#groups').addEventListener('click',e=>{const ph=e.target.closest('[data-place]');if(ph){openPlace(space().id,ph.dataset.place);return}const o=e.target.closest('[data-open]');if(!o)return;if(tidy){const id=o.dataset.open;picked.has(id)?picked.delete(id):picked.add(id);render();return}openItem(o.dataset.open)});
 $('#calPrev').addEventListener('click',()=>{calM.setMonth(calM.getMonth()-1);render()});
 $('#calNext').addEventListener('click',()=>{calM.setMonth(calM.getMonth()+1);render()});
 $('#v-calendar').addEventListener('click',e=>{const d=e.target.closest('[data-day]');if(d){calSel=d.dataset.day;render();return}const o=e.target.closest('[data-open]');if(o)openItem(o.dataset.open)});
@@ -448,6 +458,91 @@ $('#installBtn').addEventListener('click',async()=>{
  $('#sheet').onclick=e=>{if(e.target.dataset.x)closeSheet()}});
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
+/* places across spaces + place photos */
+const splitPl=v=>{const k=String(v).indexOf('|');return [v.slice(0,k),v.slice(k+1)]};
+function placeSel(id,sid,place){return `<select id="${id}">${meta.spaces.map(s=>{const ps=[...new Set([...s.places,...(s.id===sid&&place?[place]:[])])];const o=ps.map(p=>`<option value="${esc(s.id+'|'+p)}" ${s.id===sid&&p===place?'selected':''}>${esc(p)}</option>`).join('');return meta.spaces.length>1?`<optgroup label="${esc(s.name)}">${o}</optgroup>`:o}).join('')}</select>`}
+function setPl(sid,p){const sel=$('#aPlace'),v=sid+'|'+p;if(sel&&[...sel.options].some(o=>o.value===v))sel.value=v}
+const phKey=(sid,p)=>sid+':'+p;
+const photoOf=(sid,p)=>{const d=S.docs.photo[phKey(sid,p)];return d&&d.img};
+function shownItems(){const q=$('#q').value.trim();return live().filter(i=>(grp==='전체'||i.group===grp)&&(!q||i.name.includes(q)||i.kind.includes(q)||i.place.includes(q)))}
+function placeCard(p,list,showEmpty){if(!list.length&&!showEmpty)return '';const im=photoOf(space().id,p);
+ return `<div class="grp"><h3><i style="background:var(--ink)"></i>${esc(p)} <span>${list.length}개</span><button class="phbtn" data-place="${esc(p)}" aria-label="${esc(p)} 사진">${im?`<img src="${im}" alt="">`:'사진 찍기'}</button></h3>${list.length?`<ul class="list">${list.map(row).join('')}</ul>`:'<p class="empty" style="padding:12px">비어 있어요</p>'}</div>`}
+async function shrinkPhoto(f){const bmp=await createImageBitmap(f);const k=Math.min(1,900/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.7)}
+function openPlace(sid,p){const sp=meta.spaces.find(s=>s.id===sid);if(!sp)return;const im=photoOf(sid,p);
+ const L=items.filter(i=>i.space===sid&&i.place===p&&i.state==='in').sort((a,b)=>a.exp.localeCompare(b.exp));
+ openSheet(`<h2>${meta.spaces.length>1?esc(sp.name)+' · ':''}${esc(p)}</h2>${im?`<img class="phbig" src="${im}" alt="${esc(p)} 사진">`:'<p class="note">아직 사진이 없어요. 찍어 두면 문을 열지 않아도 안에 뭐가 있는지 볼 수 있어요.</p>'}
+ <div class="btns" style="margin-top:10px"><label class="btn pri">${im?'사진 다시 찍기':'사진 찍기'}<input type="file" id="phIn" accept="image/*" hidden></label>${im?'<button class="btn red" id="phDel">사진 지우기</button>':''}</div>
+ <h3 style="margin-top:18px">여기 있는 물건 ${L.length}개</h3><ul class="list">${L.map(row).join('')||'<li class="empty">없어요</li>'}</ul>`);
+ $('#phIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const img=await shrinkPhoto(f);S.put('photo',{id:phKey(sid,p),img,at:Date.now()});openPlace(sid,p);render();toast(p+' 사진을 저장했어요')}catch(err){toast('사진을 저장하지 못했어요')}});
+ $('#phDel')?.addEventListener('click',()=>{S.del('photo',phKey(sid,p));openPlace(sid,p);render();toast(p+' 사진을 지웠어요')});
+ $('#sheet').onclick=e=>{const o=e.target.closest('[data-open]');if(o)openItem(o.dataset.open)}}
+
+/* history (기록) */
+let hTab='expired';
+const md=t=>{const d=new Date(t);return (d.getMonth()+1)+'.'+d.getDate()};
+function histRow(i){const n=left(i.exp),done=i.state!=='in';
+ const late=done&&i.doneAt&&ymd(new Date(i.doneAt))>i.exp;
+ const tag=!done?`<span class="rem x"><b>${-n}</b><small>일 지남</small></span>`:i.state==='ate'?`<span class="rem ${late?'y':''}" style="font-size:13px;font-weight:700">${late?'기한 지나서 씀':'기한 안에 씀'}</span>`:`<span class="rem x" style="font-size:13px;font-weight:700">버림</span>`;
+ return `<li><button class="it" data-open="${esc(i.id)}">${badge(i)}<span><span class="nm">${esc(i.name)}${i.qty>1?' <span class="meta">×'+esc(i.qty)+'</span>':''}</span><span class="meta">${esc(i.place)} · 기한 ${esc(i.exp.replace(/-/g,'.'))}${done&&i.doneAt?` · ${i.state==='ate'?'다 쓴 날':'버린 날'} ${md(i.doneAt)}`:''}</span></span>${tag}</button></li>`}
+function renderHistory(){
+ $$('#hSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===hTab));
+ let L,note;
+ if(hTab==='expired'){L=live().filter(i=>left(i.exp)<0).sort((a,b)=>a.exp.localeCompare(b.exp));note='아직 집에 있는데 날짜가 지난 물건이에요. 눌러서 다 썼어요나 버렸어요로 정리하세요.'}
+ else{L=inSpace().filter(i=>i.state===hTab).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));note=hTab==='ate'?'다 쓰거나 다 먹은 물건이에요. 누르면 되돌리거나 장보기에 넣을 수 있어요.':'버린 물건이에요. 어떤 걸 자주 버리는지 보고 다음엔 조금만 사요.'}
+ $('#hNote').textContent=note;
+ if(!L.length){$('#hList').innerHTML=`<div class="empty">${hTab==='expired'?'날짜 지난 물건이 없어요.':hTab==='ate'?'아직 다 쓴 물건이 없어요.':'버린 물건이 없어요.'}</div>`;return}
+ if(hTab==='expired'){$('#hList').innerHTML=`<div class="grp"><ul class="list">${L.map(histRow).join('')}</ul></div>`;return}
+ const by=new Map();L.forEach(i=>{const d=new Date(i.doneAt||i.added||Date.now()),k=d.getFullYear()+'년 '+(d.getMonth()+1)+'월';by.set(k,[...(by.get(k)||[]),i])});
+ $('#hList').innerHTML=[...by].map(([k,l])=>`<p class="hmon">${k} · ${l.length}개</p><div class="grp" style="margin-top:6px"><ul class="list">${l.map(histRow).join('')}</ul></div>`).join('');
+}
+$('#hSeg').addEventListener('click',e=>{const h=e.target.dataset.h;if(!h)return;hTab=h;render()});
+$('#hList').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openItem(o.dataset.open)});
+$('#hBack').addEventListener('click',e=>{if(history.length>1){e.preventDefault();history.back()}});
+
+/* notify target (누구에게 알릴까요) */
+const spNotify=sp=>(sp&&sp.notify)||'family';
+const itemNotify=i=>i.notify||spNotify(meta.spaces.find(x=>x.id===i.space));
+const notifySel=(id,v)=>`<select id="${id}"><option value="family" ${v!=='me'?'selected':''}>함께 쓰는 사람 모두</option><option value="me" ${v==='me'?'selected':''}>넣은 사람만</option></select>`;
+
+/* phone push (휴대폰 알림) */
+const PUSHP='haveit-push',LEADS=[[7,'1주일 전'],[3,'3일 전'],[1,'하루 전'],[0,'당일'],[-1,'지난 다음 날']];
+let pushP={time:'09:00',leads:[7,3,1]};try{pushP={...pushP,...JSON.parse(localStorage.getItem(PUSHP)||'{}')}}catch(e){}
+let pushSub=null,pushBusy=false;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const pmsg=(t,k)=>{const e=$('#pushMsg');if(e){e.textContent=t;e.className='status '+(k||'')}};
+const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function refreshSub(){try{if(pushOK()){const r=await navigator.serviceWorker.getRegistration();pushSub=r?await r.pushManager.getSubscription():null}}catch(e){pushSub=null}}
+function renderPush(){
+ $('#pTime').value=pushP.time;
+ $('#pLeads').innerHTML=LEADS.map(([d,t])=>`<button type="button" data-ld="${d}" aria-pressed="${pushP.leads.includes(d)}">${t}</button>`).join('')+'<button type="button" data-ld="all" style="border-style:dashed">전체 선택</button><button type="button" data-ld="none" style="border-style:dashed">전체 해제</button>';
+ const st=$('#pushState'),b=$('#pushBtn');b.hidden=false;
+ if(!pushOK()){if(isIOS&&!standalone()){st.textContent='홈 화면에 추가한 해브잇 아이콘으로 열면 켤 수 있어요';b.textContent='추가하는 방법';b.dataset.do='install'}else{st.textContent='이 브라우저에서는 알림을 받을 수 없어요';b.hidden=true}return}
+ if(!S.cloud){st.textContent='인터넷에 연결되면 켤 수 있어요';b.hidden=true;return}
+ if(Notification.permission==='denied'){st.textContent='알림이 막혀 있어요. 휴대폰 설정 → 알림 → 해브잇에서 허용해 주세요';b.hidden=true;return}
+ if(pushSub){st.innerHTML=`<b style="color:var(--grn)">켜져 있어요</b> · 매일 ${esc(pushP.time)}`;b.textContent='알림 끄기';b.className='btn';b.dataset.do='off'}
+ else{st.textContent='꺼져 있어요';b.textContent='알림 켜기';b.className='btn pri';b.dataset.do='on'}
+}
+async function savePushPrefs(){try{localStorage.setItem(PUSHP,JSON.stringify(pushP))}catch(e){}
+ if(!pushSub)return;const j=pushSub.toJSON();
+ try{await S.savePush({p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Seoul',p_time:pushP.time,p_leads:pushP.leads});pmsg('저장했어요.','ok')}catch(e){pmsg('저장하지 못했어요. 인터넷 연결을 확인해주세요.','err')}}
+async function pushOn(){
+ const perm=await Notification.requestPermission();
+ if(perm!=='granted'){pmsg('알림을 허용해야 받을 수 있어요.','err');renderPush();return}
+ const pub=await S.vapid().catch(()=>null);
+ if(!pub){pmsg('알림 준비 중이에요. 15분쯤 뒤에 다시 눌러주세요.','err');return}
+ const reg=await navigator.serviceWorker.ready;
+ pushSub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(pub)});
+ await savePushPrefs();pmsg(`알림을 켰어요. 매일 ${pushP.time}에 확인해서 알려드릴게요.`,'ok');
+}
+async function pushOff(){const s=pushSub;pushSub=null;if(s){await S.removePush(s.endpoint).catch(()=>{});await s.unsubscribe().catch(()=>{})}pmsg('알림을 껐어요.','ok')}
+$('#pushBtn').addEventListener('click',async()=>{const d=$('#pushBtn').dataset.do;if(d==='install'){$('#installBtn').click();return}
+ if(pushBusy)return;pushBusy=true;pmsg(d==='on'?'켜는 중이에요…':'끄는 중이에요…');
+ try{if(d==='on')await pushOn();else await pushOff()}catch(e){console.warn(e);pmsg('잘 되지 않았어요. 잠시 후 다시 눌러주세요.','err')}
+ pushBusy=false;renderPush()});
+$('#pTime').addEventListener('change',e=>{if(!e.target.value)return;pushP.time=e.target.value;renderPush();savePushPrefs()});
+$('#pLeads').addEventListener('click',e=>{const d=e.target.dataset.ld;if(d==null)return;let L;if(d==='all')L=LEADS.map(x=>x[0]);else if(d==='none')L=[];else{const n=+d;L=pushP.leads.includes(n)?pushP.leads.filter(x=>x!==n):[...pushP.leads,n]}pushP.leads=L.sort((a,b)=>b-a);renderPush();savePushPrefs();if(!L.length)pmsg('아무 때도 알리지 않아요. 받고 싶은 때를 골라주세요.')});
+
 /* boot */
 S.load();fromStore();if(!items.length){items=demoItems();demo=true}
 route();
@@ -455,5 +550,5 @@ S.onChange=()=>{fromStore();render()};
 S.onFamily=()=>{if(view==='family'||view==='more')render()};
 (async()=>{
  const ok=await S.init();
- if(ok){sample=(p,o={})=>S.ai(p,{images:o.images||[],tier:o.modelTier==='quick'?'quick':'default'});fromStore();render();checkJoin()}
+ if(ok){refreshSub().then(()=>{if(view==='more')render()});sample=(p,o={})=>S.ai(p,{images:o.images||[],tier:o.modelTier==='quick'?'quick':'default'});fromStore();render();checkJoin()}
 })();

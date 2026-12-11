@@ -4,7 +4,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const LS = 'haveit-v1', OUT = 'haveit-outbox';
-const KINDS = ['item', 'shop', 'skip', 'code', 'meta'];
+const KINDS = ['item', 'shop', 'skip', 'code', 'meta', 'photo'];
 const empty = () => Object.fromEntries(KINDS.map(k => [k, {}]));
 
 export const S = {
@@ -74,7 +74,9 @@ S.init = async () => {
     if (!session) {
       const r = await sb.auth.signInAnonymously();
       if (r.error) throw r.error;
+      session = r.data.session;
     }
+    S.uid = session && session.user ? session.user.id : null;
     const { data: fam, error } = await sb.rpc('ensure_household');
     if (error) throw error;
     await setFamily(fam);
@@ -149,6 +151,10 @@ S.leave = async () => { const f = await call('leave_household'); await setFamily
 S.rename = async name => { const f = await call('set_nickname', { p_name: name }); S.family = f; saveLocal(); S.onFamily(); };
 S.renameFamily = async name => { const f = await call('set_family_name', { p_name: name }); S.family = f; saveLocal(); S.onFamily(); };
 S.newCode = async () => { const f = await call('new_invite_code'); S.family = f; saveLocal(); S.onFamily(); };
+/* 휴대폰 알림 */
+S.vapid = async () => { const { data, error } = await sb.rpc('vapid_public'); if (error) throw error; return data; };
+S.savePush = async o => { const { error } = await sb.rpc('push_save', o); if (error) throw error; };
+S.removePush = async endpoint => { if (sb) await sb.rpc('push_remove', { p_endpoint: endpoint }); };
 S.deleteMe = async () => { await call('delete_me'); await sb.auth.signOut(); localStorage.removeItem(LS); localStorage.removeItem(OUT); };
 
 /* 사진 읽기 (서버의 ask 함수가 Claude에게 물어봐요) */
