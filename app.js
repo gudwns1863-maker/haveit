@@ -219,8 +219,8 @@ function openAdd(ed){
   <label for="aMemo">메모</label><input id="aMemo" value="${esc(i.memo)}" placeholder="예: 뜯었음, 반 남음">
   <label for="aNotify">알림 받을 사람</label>${notifySel('aNotify',i.notify||spNotify(ed?meta.spaces.find(x=>x.id===ed.space)||sp:sp))}
   </details>
-  <button class="btn pri wide" style="margin-top:16px">${ed?'저장하기':'추가하기'}</button>
-  ${ed?'':'<button class="btn wide" data-more="1" style="margin-top:8px">추가하고 하나 더</button>'}
+  <button class="btn pri wide" style="margin-top:16px">저장하기</button>
+  ${ed?'':'<button class="btn wide" data-more="1" style="margin-top:8px">계속 추가</button>'}
  </form>`);
  expTouched=!!ed;
  fstat=(t,k)=>{const e=$('#aStatus');if(e){e.textContent=t;e.className='status '+(k||'')}};
@@ -254,7 +254,7 @@ async function ask(prompt,f){const r=await sample(prompt,{images:[f],modelTier:'
 const noAI='지금은 사진을 읽을 수 없어요(인터넷 연결 확인). 직접 적어주세요.';
 async function readDate(e){const f=e.target.files[0];e.target.value='';if(!f)return;if(!sample){fstat(noAI,'err');return}fstat('기한 날짜를 읽는 중…');
  try{const j=await ask('상품 포장 사진입니다. 소비기한(유통기한, 사용기한, EXP, BB 포함) 날짜와 보이면 상품명을 찾으세요. 오늘은 '+ymd(new Date())+'. 기한 대신 제조일(MFG, 제조일자)과 "제조일로부터 N개월/N년" 같은 문구가 있으면 그걸로 기한을 계산하세요. 연도가 없으면 오늘 이후 가장 가까운 날짜로. JSON만: {"date":"YYYY-MM-DD"|null,"name":string|null}',f);
-  if(j&&/^\d{4}-\d{2}-\d{2}$/.test(j.date||'')){setExp(j.date,'포장에서 읽은 날짜예요.');if(j.name&&!$('#aName').value){$('#aName').value=String(j.name).slice(0,40);$('#aName').dispatchEvent(new Event('change'))}fstat(j.date.replace(/-/g,'.')+'까지예요 ('+dd(left(j.date))+'). 맞으면 추가하기를 눌러주세요.','ok')}
+  if(j&&/^\d{4}-\d{2}-\d{2}$/.test(j.date||'')){setExp(j.date,'포장에서 읽은 날짜예요.');if(j.name&&!$('#aName').value){$('#aName').value=String(j.name).slice(0,40);$('#aName').dispatchEvent(new Event('change'))}fstat(j.date.replace(/-/g,'.')+'까지예요 ('+dd(left(j.date))+'). 맞으면 저장하기를 눌러주세요.','ok')}
   else fstat('날짜를 찾지 못했어요. 날짜 부분이 잘 보이게 다시 찍어주세요.','err')}catch(err){fstat(err&&err.code==='rate_limited'?'잠시 후 다시 시도해주세요.':'사진을 읽지 못했어요.','err')}}
 async function readReceipt(e){const fs=[...e.target.files].slice(0,4);e.target.value='';if(!fs.length)return;if(!sample){fstat(noAI,'err');return}fstat('주문내역에서 물건을 찾고 있어요…');
  const sp=space(),myDate=expTouched&&$('#aExp')&&/^\d{4}-\d{2}-\d{2}$/.test($('#aExp').value)?$('#aExp').value:null,myName=$('#aName')?$('#aName').value.trim():'';
