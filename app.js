@@ -257,11 +257,15 @@ async function readDate(e){const f=e.target.files[0];e.target.value='';if(!f)ret
   if(j&&/^\d{4}-\d{2}-\d{2}$/.test(j.date||'')){setExp(j.date,'포장에서 읽은 날짜예요.');if(j.name&&!$('#aName').value){$('#aName').value=String(j.name).slice(0,40);$('#aName').dispatchEvent(new Event('change'))}fstat(j.date.replace(/-/g,'.')+'까지예요 ('+dd(left(j.date))+'). 맞으면 추가하기를 눌러주세요.','ok')}
   else fstat('날짜를 찾지 못했어요. 날짜 부분이 잘 보이게 다시 찍어주세요.','err')}catch(err){fstat(err&&err.code==='rate_limited'?'잠시 후 다시 시도해주세요.':'사진을 읽지 못했어요.','err')}}
 async function readReceipt(e){const fs=[...e.target.files].slice(0,4);e.target.value='';if(!fs.length)return;if(!sample){fstat(noAI,'err');return}fstat('주문내역에서 물건을 찾고 있어요…');
- const sp=space();
+ const sp=space(),myDate=expTouched&&$('#aExp')&&/^\d{4}-\d{2}-\d{2}$/.test($('#aExp').value)?$('#aExp').value:null,myName=$('#aName')?$('#aName').value.trim():'';
  try{const r0=await sample('영수증 사진이나 온라인 쇼핑 주문내역 캡처 화면입니다(여러 장이면 모두 합쳐서). 취소·반품된 상품은 빼세요. 기한 관리가 필요한 식품과 뷰티·위생용품만 골라 목록으로 만드세요(봉투 제외). 각 항목: name(짧은 한국어 상품명), qty(숫자), price(원, 숫자), group(식품/뷰티·위생), kind(식품이면 '+KN.join('/')+' 중 하나. 재료가 아니라 제품 형태로 고르세요: 버섯스낵은 과자, 딸기우유는 유제품), place('+sp.places.join('/')+' 중 알맞은 것), days(구매일부터 일반적인 보관 가능 일수 추정). JSON 배열만 답하세요.',{images:fs,modelTier:'default'});const m0=r0.text.match(/\[[\s\S]*\]/),j=m0?JSON.parse(m0[0]):[];
   if(!Array.isArray(j)||!j.length){fstat('물건을 찾지 못했어요. 상품 이름이 다 보이게 다시 찍거나 캡처해주세요.','err');return}
   const rows=j.slice(0,40).map(x=>{const name=String(x.name||'').slice(0,40);return {name,qty:Math.max(1,+x.qty||1),price:+x.price||0,group:meta.groups.includes(x.group)?x.group:guessGroup(name),kind:KN.includes(x.kind)?x.kind:guess(name),place:sp.places.includes(x.place)?x.place:sp.places[0],space:sp.id,exp:addDays(Math.min(1095,Math.max(1,+x.days||7)))}}).filter(x=>x.name);
-  openReview(rows,{title:`주문내역에서 ${rows.length}개를 찾았어요`,note:'날짜는 보통 보관 기간으로 예상했어요. 포장에 적힌 날짜와 다르면 고쳐주세요.',keepDup:true});
+  let note='날짜는 보통 보관 기간으로 예상했어요. 포장에 적힌 날짜와 다르면 고쳐주세요.';
+  if(myDate){const k=rows.length===1?0:rows.findIndex(x=>myName&&(x.name.includes(myName)||myName.includes(x.name)));
+   if(k>=0){rows[k].exp=myDate;rows[k].dated=true;note=rows.length===1?'날짜는 먼저 넣은 '+myDate.replace(/-/g,'.')+'로 넣었어요.':rows[k].name+'에는 먼저 넣은 날짜('+myDate.replace(/-/g,'.')+')를 넣었어요. 나머지는 예상 날짜예요.'}
+   else note='먼저 넣은 날짜는 '+myDate.replace(/-/g,'.')+'예요. 어느 물건인지 몰라서 넣지 않았어요. 해당 물건의 날짜를 이걸로 바꿔주세요.'}
+  openReview(rows,{title:`주문내역에서 ${rows.length}개를 찾았어요`,note,keepDup:true});
  }catch(err){fstat(err&&err.code==='rate_limited'?'잠시 후 다시 시도해주세요.':'주문내역을 읽지 못했어요. 다시 올려주세요.','err')}}
 
 async function readShelf(e){const fs=[...e.target.files].slice(0,4);e.target.value='';if(!fs.length)return;if(!sample){fstat(noAI,'err');return}
