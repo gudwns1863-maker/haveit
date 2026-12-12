@@ -38,7 +38,9 @@ button{font-family:inherit;color:inherit}
 .pillbtn.dark,.pillbtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pillbtn svg{width:18px;height:18px;flex:none}
 .icon{width:44px;padding:0;justify-content:center}
-.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 14px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 12px}
+.hrow h1{font-size:clamp(21px,6.2vw,28px);white-space:nowrap;min-width:0}
+.hrow .seg{flex:none;padding:3px}.hrow .seg button{min-height:34px;padding:0 11px;font-size:13px}
 .hrow h1 b{color:var(--red)}
 .seg{display:inline-flex;gap:2px;background:var(--soft);padding:4px;border-radius:99px}
 .seg button{min-height:38px;border:0;border-radius:99px;background:transparent;cursor:pointer;font-weight:600;font-size:14px;padding:0 14px;white-space:nowrap}
@@ -175,7 +177,7 @@ input,select,textarea{width:100%;min-height:44px;font:16px "Noto Sans KR",sans-s
 .spc .places{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .spc .places span{background:var(--soft);border-radius:99px;padding:6px 12px;font-size:14px}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.6}}}
-@media(max-width:380px){.rv{grid-template-columns:28px minmax(0,1fr)}.rv input[type=date]{grid-column:2}.hrow .seg{width:100%}.hrow .seg button{flex:1}}
+@media(max-width:380px){.rv{grid-template-columns:28px minmax(0,1fr)}.rv input[type=date]{grid-column:2}.hrow .seg button{padding:0 9px}}
 </style>
 </head>
 <body>
